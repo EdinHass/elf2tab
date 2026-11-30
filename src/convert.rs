@@ -942,48 +942,33 @@ pub fn elf_to_tbf(
                 // use the relocations at runtime requires being able to update
                 // the contents of the section.
                 if shdr.sh_flags as u32 & elf::abi::SHF_WRITE > 0 {
-                    // Then check if there is a ".rel.<section name>" section
+                    // Then check if there is a ".rel.<section name>" (common to ARM)
+                    // or ".rela.<section name>" (common to RISC-V) section
                     // that we need to include in the relocation data.
 
                     // relocation_section_name = ".rel" + section_name
                     let mut relocation_section_name: String = ".rel".to_owned();
                     relocation_section_name.push_str(sh_name);
+                    // rela_section_name = ".rela" + section_name
+                    let mut rela_section_name: String = ".rela".to_owned();
+                    rela_section_name.push_str(sh_name);
 
                     // Get the contents of the relocation data if it exists and
                     // add that data to a buffer of relocation data.
                     let rel_data = elf_sections
                         .iter()
-                        .find(|(sh_name, _)| *sh_name == relocation_section_name)
+                        .find(|(sh_name, _)| {
+                            *sh_name == relocation_section_name || *sh_name == rela_section_name
+                        })
                         .map_or(&[] as &[u8], |(_, shdr)| {
                             elf_file.section_data(shdr).map_or(&[], |(data, _)| data)
                         });
                     relocation_binary.extend(rel_data);
 
-                    // RISC-V uses ".rela.<section name>" instead, so check
-                    // for that too.
-                    let mut rela_section_name: String = ".rela".to_owned();
-                    rela_section_name.push_str(sh_name);
-                    let rela_data = elf_sections
-                        .iter()
-                        .find(|(sh_name, _)| *sh_name == rela_section_name)
-                        .map_or(&[] as &[u8], |(_, shdr)| {
-                            elf_file.section_data(shdr).map_or(&[], |(data, _)| data)
-                        });
-                    relocation_binary.extend(rela_data);
-
                     if verbose && !rel_data.is_empty() {
                         println!(
-                            "      Including relocation data ({0}). Length: {1} ({1:#x}) bytes.",
-                            relocation_section_name,
+                            "      Including relocation data. Length: {0} ({0:#x}) bytes.",
                             rel_data.len(),
-                        );
-                    }
-
-                    if verbose && !rela_data.is_empty() {
-                        println!(
-                            "      Including relocation data ({0}). Length: {1} ({1:#x}) bytes.",
-                            rela_section_name,
-                            rela_data.len(),
                         );
                     }
                 }
