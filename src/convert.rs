@@ -372,8 +372,8 @@ pub fn elf_to_tbf(
         //   loaded into flash but actually reside in memory.
         // - Are not zero size in memory.
         //
-        // The segments do not have to be writable since relocatable RISC-V
-        // apps also run their code from RAM.
+        // The segments do not have to be writable to allow for apps that want to
+        // run their code from RAM.
         if segment.p_type == elf::abi::PT_LOAD
             && segment.p_vaddr != segment.p_paddr
             && segment.p_memsz > 0
